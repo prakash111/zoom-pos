@@ -19,6 +19,46 @@ class DynamicPageViewerScreen extends StatelessWidget {
     );
   }
 
+  static Future<bool> _launchExternalUrl(
+    String rawUrl, {
+    BuildContext? context,
+  }) async {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        (uri.scheme != 'https' && uri.scheme != 'http')) {
+      if (context != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Invalid or unsupported link URL.')),
+        );
+      }
+      return false;
+    }
+
+    for (final mode in [
+      LaunchMode.externalApplication,
+      LaunchMode.platformDefault,
+    ]) {
+      try {
+        if (await launchUrl(uri, mode: mode, webOnlyWindowName: '_self')) {
+          return true;
+        }
+      } catch (_) {
+        // Some platforms throw instead of returning false; try the fallback.
+      }
+    }
+
+    if (context != null && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not open link in browser. Please try again.'),
+        ),
+      );
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -37,12 +77,7 @@ class DynamicPageViewerScreen extends StatelessWidget {
             IconButton(
               icon: const Icon(Icons.open_in_new_rounded, size: 20),
               tooltip: 'Open in browser',
-              onPressed: () async {
-                final uri = Uri.tryParse(page.url!);
-                if (uri != null) {
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                }
-              },
+              onPressed: () => _launchExternalUrl(page.url!, context: context),
             ),
           const SizedBox(width: 8),
         ],
@@ -162,14 +197,8 @@ class DynamicPageViewerScreen extends StatelessWidget {
                       }
                       return null;
                     },
-                    onTapUrl: (url) async {
-                      final uri = Uri.tryParse(url);
-                      if (uri != null) {
-                        return await launchUrl(uri,
-                            mode: LaunchMode.externalApplication);
-                      }
-                      return false;
-                    },
+                    onTapUrl: (url) =>
+                        _launchExternalUrl(url, context: context),
                   )
                 else
                   Center(
