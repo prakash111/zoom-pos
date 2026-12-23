@@ -1,3 +1,5 @@
+[![CI](https://github.com/prakash111/zoom-pos/actions/workflows/ci.yml/badge.svg)](https://github.com/prakash111/zoom-pos/actions/workflows/ci.yml)
+
 # Zoom POS
 
 Cross-platform Point of Sale (POS) application built with **Flutter** and **Dart**.
